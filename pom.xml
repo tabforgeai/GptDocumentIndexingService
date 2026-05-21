@@ -1,0 +1,497 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>docgpt.docindexing</groupId>
+  <artifactId>document-indexing-service</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <name>TheDocumentIndexingService</name>
+  <packaging>jar</packaging>
+
+  <properties>
+    <maven.compiler.source>18</maven.compiler.source>
+    <maven.compiler.target>18</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    
+    <jdk.version>18</jdk.version>
+
+    <milvus.version>2.3.4</milvus.version>
+    <langchain4j.version>1.7.1</langchain4j.version>
+    <slf4j.version>2.0.9</slf4j.version>
+    <logback.version>1.4.14</logback.version>
+    <log4j2.version>2.20.0</log4j2.version>
+    <poi.version>5.2.4</poi.version>
+    <pdfbox.version>2.0.29</pdfbox.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.apache.logging.log4j</groupId>
+        <artifactId>log4j-bom</artifactId>
+        <version>${log4j2.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.milvus</groupId>
+      <artifactId>milvus-sdk-java</artifactId>
+      <version>${milvus.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j</artifactId>
+      <version>${langchain4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-core</artifactId>
+      <version>${langchain4j.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-embeddings-all-minilm-l6-v2</artifactId>
+      <version>1.7.1-beta14</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.microsoft.onnxruntime</groupId>
+      <artifactId>onnxruntime</artifactId>
+      <version>1.16.3</version>
+    </dependency>
+
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-milvus</artifactId>
+      <version>0.28.0</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>${poi.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.apache.logging.log4j</groupId>
+          <artifactId>log4j-api</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.logging.log4j</groupId>
+          <artifactId>log4j-core</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-slf4j-impl</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>${logback.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.15.2</version>
+    </dependency>
+    
+    <dependency>
+      <groupId>org.xerial</groupId>
+      <artifactId>sqlite-jdbc</artifactId>
+    <version>3.46.0.0</version>
+</dependency>
+    
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+    </resources>
+
+    <finalName>app</finalName>
+
+    <plugins>
+      <!-- ✅ DODATO: Maven Resources Plugin za kopiranje config fajla -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.2.0</version>
+        <executions>
+          <execution>
+            <id>copy-config-to-target</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/config</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/config</directory>
+                  <includes>
+                    <include>config.properties</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Compiler plugin -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.11.0</version>
+        <configuration>
+          <source>${jdk.version}</source>
+          <target>${jdk.version}</target>
+        </configuration>
+      </plugin>
+
+      <!-- Shade plugin -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.5.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>docgpt.docindexing.DocumentIndexingService</mainClass>
+                </transformer>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+    </plugins>
+  </build>
+
+  <!--
+    Build komande:
+
+    Windows EXE:
+      cd c:\MyWorkspace\GptDocumentIndexingService\
+      d:\Maven\bin\mvn clean package -P windows-exe
+      result: target/jpackage/DocGPT-Indexing-1.0.0.exe
+
+    Linux DEB (u Ubuntu Docker containeru):
+      cd c:\MyWorkspace\DokumentaGPT-Installer\indexing-service-linux-deb\
+      docker build -t gpt-indexing-linuxdeb-builder .
+      docker run -it -v C:/MyWorkspace/GptDocumentIndexingService:/app gpt-indexing-linuxdeb-builder bash
+      mvn clean package -P linux-deb
+      result: target/jpackage/docgpt-indexing_1.0.0_amd64.deb
+
+    Linux RPM (u Rocky Linux Docker containeru):
+      cd c:\MyWorkspace\DokumentaGPT-Installer\indexing-service-linux-rpm\
+      docker build -t gpt-indexing-linuxrpm-builder .
+      docker run -it -v C:/MyWorkspace/GptDocumentIndexingService:/app gpt-indexing-linuxrpm-builder bash
+      mvn clean package -P linux-rpm
+      result: target/jpackage/docgpt-indexing-1.0.0-1.x86_64.rpm
+  -->
+  <profiles>
+
+    <profile>
+      <id>windows-exe</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>3.1.0</version>
+            <executions>
+              <execution>
+                <id>prepare-installer-input-windows</id>
+                <phase>package</phase>
+                <goals><goal>run</goal></goals>
+                <configuration>
+                  <target>
+                    <mkdir dir="${project.build.directory}/installer-input"/>
+                    <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                          todir="${project.build.directory}/installer-input"
+                          overwrite="true"/>
+                    <copy file="${project.basedir}/config/config.properties"
+                          todir="${project.build.directory}/installer-input"
+                          overwrite="true"/>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.panteleyev</groupId>
+            <artifactId>jpackage-maven-plugin</artifactId>
+            <version>1.7.1</version>
+            <executions>
+              <execution>
+                <id>package-exe</id>
+                <phase>package</phase>
+                <goals><goal>jpackage</goal></goals>
+                <configuration>
+                  <name>DocGPT-Indexing</name>
+                  <vendor>DocGPT</vendor>
+                  <appVersion>1.0.0</appVersion>
+                  <input>${project.build.directory}/installer-input</input>
+                  <mainJar>${project.build.finalName}.jar</mainJar>
+                  <mainClass>docgpt.docindexing.DocumentIndexingService</mainClass>
+                  <destination>${project.build.directory}/jpackage</destination>
+                  <type>EXE</type>
+                  <description>DocGPT Document Indexing Service</description>
+                  <icon>src/main/resources/icons/Folder-Data-icon.ico</icon>
+                  <winDirChooser>true</winDirChooser>
+                  <winShortcut>true</winShortcut>
+                  <winPerUserInstall>false</winPerUserInstall>
+                  <winMenu>true</winMenu>
+                  <winMenuGroup>DocGPT Tools</winMenuGroup>
+                  <winUpgradeUuid>be2d4321-2a7f-491a-903f-9a9b9c8a8a3b</winUpgradeUuid>
+                  <runtimeInstaller>true</runtimeInstaller>
+                  <winConsole>true</winConsole>
+                  <verbose>true</verbose>
+                  <jlinkOptions>
+                    <jlinkOption>--strip-debug</jlinkOption>
+                    <jlinkOption>--no-header-files</jlinkOption>
+                    <jlinkOption>--no-man-pages</jlinkOption>
+                  </jlinkOptions>
+                  <javaOptions>
+                    <option>-Xms2g</option>
+                    <option>-Xmx6g</option>
+                    <option>-XX:+UseG1GC</option>
+                    <option>-XX:MaxGCPauseMillis=200</option>
+                    <option>-Djava.net.preferIPv4Stack=true</option>
+                    <option>-Dfile.encoding=UTF-8</option>
+                  </javaOptions>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>linux-deb</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>3.1.0</version>
+            <executions>
+              <execution>
+                <id>prepare-installer-input-linux-deb</id>
+                <phase>package</phase>
+                <goals><goal>run</goal></goals>
+                <configuration>
+                  <target>
+                    <mkdir dir="${project.build.directory}/installer-input"/>
+                    <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                          todir="${project.build.directory}/installer-input"
+                          overwrite="true"/>
+                    <copy file="${project.basedir}/config/config.properties"
+                          todir="${project.build.directory}/installer-input"
+                          overwrite="true"/>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.panteleyev</groupId>
+            <artifactId>jpackage-maven-plugin</artifactId>
+            <version>1.7.1</version>
+            <executions>
+              <execution>
+                <id>package-deb</id>
+                <phase>package</phase>
+                <goals><goal>jpackage</goal></goals>
+                <configuration>
+                  <name>docgpt-indexing</name>
+                  <vendor>DocGPT</vendor>
+                  <appVersion>1.0.0</appVersion>
+                  <input>${project.build.directory}/installer-input</input>
+                  <mainJar>${project.build.finalName}.jar</mainJar>
+                  <mainClass>docgpt.docindexing.DocumentIndexingService</mainClass>
+                  <destination>${project.build.directory}/jpackage</destination>
+                  <type>DEB</type>
+                  <description>DocGPT Document Indexing Service</description>
+                  <linuxPackageName>docgpt-indexing</linuxPackageName>
+                  <runtimeInstaller>true</runtimeInstaller>
+                  <!-- java.desktop needed by PDFBox (AWT font handling); headless=true prevents X11 connection -->
+                  <addModules>
+                    <addModule>java.base</addModule>
+                    <addModule>java.logging</addModule>
+                    <addModule>java.naming</addModule>
+                    <addModule>java.net.http</addModule>
+                    <addModule>java.sql</addModule>
+                    <addModule>java.xml</addModule>
+                    <addModule>java.management</addModule>
+                    <addModule>java.security.jgss</addModule>
+                    <addModule>java.security.sasl</addModule>
+                    <addModule>java.scripting</addModule>
+                    <addModule>java.instrument</addModule>
+                    <addModule>jdk.crypto.ec</addModule>
+                    <addModule>jdk.crypto.cryptoki</addModule>
+                    <addModule>jdk.unsupported</addModule>
+                    <addModule>jdk.naming.rmi</addModule>
+                    <addModule>jdk.naming.dns</addModule>
+                    <addModule>java.desktop</addModule>
+                  </addModules>
+                  <jlinkOptions>
+                    <jlinkOption>--strip-debug</jlinkOption>
+                    <jlinkOption>--no-header-files</jlinkOption>
+                    <jlinkOption>--no-man-pages</jlinkOption>
+                    <jlinkOption>--compress=2</jlinkOption>
+                  </jlinkOptions>
+                  <verbose>true</verbose>
+                  <javaOptions>
+                    <option>-Xms2g</option>
+                    <option>-Xmx6g</option>
+                    <option>-XX:+UseG1GC</option>
+                    <option>-XX:MaxGCPauseMillis=200</option>
+                    <option>-Djava.net.preferIPv4Stack=true</option>
+                    <option>-Dfile.encoding=UTF-8</option>
+                    <option>-Djava.awt.headless=true</option>
+                  </javaOptions>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>linux-rpm</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>3.1.0</version>
+            <executions>
+              <execution>
+                <id>prepare-installer-input-linux-rpm</id>
+                <phase>package</phase>
+                <goals><goal>run</goal></goals>
+                <configuration>
+                  <target>
+                    <mkdir dir="${project.build.directory}/installer-input"/>
+                    <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                          todir="${project.build.directory}/installer-input"
+                          overwrite="true"/>
+                    <copy file="${project.basedir}/config/config.properties"
+                          todir="${project.build.directory}/installer-input"
+                          overwrite="true"/>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.panteleyev</groupId>
+            <artifactId>jpackage-maven-plugin</artifactId>
+            <version>1.7.1</version>
+            <executions>
+              <execution>
+                <id>package-rpm</id>
+                <phase>package</phase>
+                <goals><goal>jpackage</goal></goals>
+                <configuration>
+                  <name>docgpt-indexing</name>
+                  <vendor>DocGPT</vendor>
+                  <appVersion>1.0.0</appVersion>
+                  <input>${project.build.directory}/installer-input</input>
+                  <mainJar>${project.build.finalName}.jar</mainJar>
+                  <mainClass>docgpt.docindexing.DocumentIndexingService</mainClass>
+                  <destination>${project.build.directory}/jpackage</destination>
+                  <type>RPM</type>
+                  <description>DocGPT Document Indexing Service</description>
+                  <linuxPackageName>docgpt-indexing</linuxPackageName>
+                  <runtimeInstaller>true</runtimeInstaller>
+                  <!-- java.desktop needed by PDFBox (AWT font handling); headless=true prevents X11 connection -->
+                  <addModules>
+                    <addModule>java.base</addModule>
+                    <addModule>java.logging</addModule>
+                    <addModule>java.naming</addModule>
+                    <addModule>java.net.http</addModule>
+                    <addModule>java.sql</addModule>
+                    <addModule>java.xml</addModule>
+                    <addModule>java.management</addModule>
+                    <addModule>java.security.jgss</addModule>
+                    <addModule>java.security.sasl</addModule>
+                    <addModule>java.scripting</addModule>
+                    <addModule>java.instrument</addModule>
+                    <addModule>jdk.crypto.ec</addModule>
+                    <addModule>jdk.crypto.cryptoki</addModule>
+                    <addModule>jdk.unsupported</addModule>
+                    <addModule>jdk.naming.rmi</addModule>
+                    <addModule>jdk.naming.dns</addModule>
+                    <addModule>java.desktop</addModule>
+                  </addModules>
+                  <jlinkOptions>
+                    <jlinkOption>--strip-debug</jlinkOption>
+                    <jlinkOption>--no-header-files</jlinkOption>
+                    <jlinkOption>--no-man-pages</jlinkOption>
+                    <jlinkOption>--compress=2</jlinkOption>
+                  </jlinkOptions>
+                  <verbose>true</verbose>
+                  <javaOptions>
+                    <option>-Xms2g</option>
+                    <option>-Xmx6g</option>
+                    <option>-XX:+UseG1GC</option>
+                    <option>-XX:MaxGCPauseMillis=200</option>
+                    <option>-Djava.net.preferIPv4Stack=true</option>
+                    <option>-Dfile.encoding=UTF-8</option>
+                    <option>-Djava.awt.headless=true</option>
+                  </javaOptions>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+  </profiles>
+
+</project>

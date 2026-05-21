@@ -1,0 +1,66 @@
+<!--
+   log folder ce biti na mesto gde je aplikacija instalirana, i na Win i na Linux
+   
+   ${LOG_DIR} = ./logs → relativno u odnosu na folder iz kojeg je pokrenuta aplikacija.
+
+     Kada korisnik pokrene EXE na Windowsu, ili RPM na Linuxu, logs folder će biti kreiran pored instalacije.
+
+     Windows: C:\Program Files\DocGPT-Indexing\logs
+
+     Linux: /opt/DocGPT-Indexing/logs (ili gde korisnik instalira)
+
+    Log fajl: app.log u tom folderu.
+
+Ako folder ne postoji, Logback ga automatski kreira.
+-->
+<configuration>
+
+    <!-- LOG_DIR je folder gde se nalazi aplikacija + /logs -->
+    <property name="LOG_DIR" value="./logs"/>
+    
+    <!-- Max veličina po fajlu -->
+    <property name="MAX_FILE_SIZE" value="5MB"/>
+    
+    <!-- Max broj fajlova koji će se zadržati -->
+    <property name="MAX_HISTORY" value="20"/>
+    
+    <!-- Max ukupna veličina svih log fajlova -->
+    <property name="TOTAL_SIZE_CAP" value="3GB"/>
+
+    <!-- Console appender -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Rolling File Appender sa rotacijom -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/gpt-indexing.log</file>
+        
+        <!-- Politika rotacije po veličini i vremenu -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- Pattern za rotirane fajlove -->
+            <fileNamePattern>${LOG_DIR}/gpt-indexing.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            
+            <!-- Max veličina po fajlu -->
+            <maxFileSize>${MAX_FILE_SIZE}</maxFileSize>
+            
+            <!-- Max broj dana koji će se čuvati -->
+            <maxHistory>${MAX_HISTORY}</maxHistory>
+            
+            <!-- Max ukupna veličina svih logova -->
+            <totalSizeCap>${TOTAL_SIZE_CAP}</totalSizeCap>
+        </rollingPolicy>
+        
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+</configuration>
